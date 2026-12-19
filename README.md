@@ -6,7 +6,8 @@ The image is a repackaging of the upstream
 [jesdga95/basalt](https://github.com/jesdga95/basalt) release artifact - no
 custom code: the engine binary and its Python server are the release's
 prebuilt `linux-x64` tarball (SHA-256-verified), and the Python venv is the
-tarball's own pinned `requirements.txt`. The three `ARG` pins at the top of
+tarball's own pinned environment (`pyproject.toml` + `uv.lock`, installed
+with uv — upstream's own install path). The three `ARG` pins at the top of
 `Dockerfile` (`BASALT_VERSION`, `BASALT_COMMIT`, `BASALT_SHA256`) are the
 single source of truth for what is in the image.
 
@@ -16,9 +17,9 @@ release tarball instead (a thin wrapper: the tarball plus a pinned `nvidia/cuda`
 runtime base and the venv's Python). The only org-specific content is the pin
 set above and this pipeline.
 
-The **~20 GB model packs** (e.g. the Inkling 2 Mini NVFP4 pack) are **not** in
+The **~60 GB model packs** (e.g. the Mistral 5 Nano MXFP4 pack) are **not** in
 the image: the role downloads them into the host's data dataset and mounts it
-read-only at `/models`. A 20 GB image would be wrong - the pack stays a data
+read-only at `/models`. A 60 GB image would be wrong - the pack stays a data
 mount, re-downloadable from its pinned URL.
 
 ## Pipeline
@@ -32,8 +33,8 @@ new jesdga95/basalt release
   -> the PR build (.github/workflows/basalt-image.yml) is the gate:
      docker build runs the Dockerfile's own checks - the release tarball's
      `sha256sum -c` against BASALT_SHA256, the entry-point self-check
-     (bin/basalt present and executable, requirements.txt at the tree
-     root), and the pip install of the tarball's own pinned requirements
+     (bin/basalt present and executable, pyproject.toml and uv.lock at the
+     tree root), and the uv sync of the tarball's own pinned environment
   -> merge: CI publishes ghcr.io/trollaus/basalt-image:sha-<BASALT_COMMIT short>
      (plus :latest on master) and prints the image digest
   -> one-line digest bump of the role's image reference (basalt.image in
@@ -66,10 +67,9 @@ Updates are driven by Renovate (default daily schedule, see `renovate.json`):
    (`basalt.image`; the consuming role documents the var), and deploy
    `--tags basalt`.
 
-Check the tarball's `requirements.txt` (pip pins) against a new release when a
-bump lands (the comment above the `pip install` in the Dockerfile) and bump
-them in the same PR - the venv installs the tarball's own pinned list, so a
-version bump moves the engine and the pins together.
+The Dockerfile's self-check and venv install read the tarball's own
+`pyproject.toml` + `uv.lock`, so a version bump moves both the engine and the
+Python pins together; nothing here needs a matching update.
 
 ## Cost model
 
