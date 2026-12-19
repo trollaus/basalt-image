@@ -16,11 +16,12 @@
 #
 # The image is a repackaging of the upstream release artifact, not custom code: the engine
 # binary and the Python server are the release's prebuilt linux-x64 tarball, verified against
-# the hard-coded SHA-256, and the venv takes the tarball's own pinned requirements.txt.
-# Upstream publishes no container image - its own Dockerfile compiles the engine from source
+# the hard-coded SHA-256, and the venv is the tarball's own pinned Python environment
+# (pyproject.toml + uv.lock, installed with uv, upstream's own install path). Upstream
+# publishes no container image - its own Dockerfile compiles the engine from source
 # with the CUDA toolchain, which is why this repackages the tarball instead.
 #
-# The ~20 GB model packs (eg. Inkling 2 Mini NVFP4) are NOT in the image: the role downloads
+# The ~60 GB model packs (eg. Mistral 5 Nano MXFP4) are NOT in the image: the role downloads
 # them into the host's data dataset and mounts it read-only at /models. The image is the
 # pinned tarball plus its runtime deps only.
 #
@@ -48,18 +49,19 @@
 
 FROM nvidia/cuda:13.4.3-runtime-ubuntu24.04
 # renovate: datasource=github-releases depName=jesdga95/basalt
-ARG BASALT_VERSION=0.5.7
+ARG BASALT_VERSION=0.10.0
 # The commit the release tag points at: the image is tagged sha-<BASALT_COMMIT short>.
-ARG BASALT_COMMIT=400b411c58031d064812ea21a259b2381acdaa3e
+ARG BASALT_COMMIT=a4cfc94f798402d9895a55a68fdd3fafcc6ec429
 # The SHA-256 of the release's basalt-v${BASALT_VERSION}-linux-x64.tar.gz,
-# read from the release asset's digest on 2026-11-25.
-ARG BASALT_SHA256=a390c775c41d54454ca21c1e547855bf6c251732533ca387e8b890e538090525
+# read from the release asset's digest on 2026-12-19.
+ARG BASALT_SHA256=9770620da927d1cb6e6d3e0a5235f04f3cd12d49457ae837060ded0833251392
 
 ENV HOME=/data \
     PYTHONUNBUFFERED=1 \
     PATH=/opt/basalt/bin:$PATH
 
-# python3 + a venv: `basalt serve` execs the venv's python for its server.
+# python3 + uv: `basalt serve` execs the venv's python for its server; the
+# venv comes from the tarball's pinned pyproject.toml + uv.lock.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl python3 python3-venv \
     && rm -rf /var/lib/apt/lists/*
@@ -75,12 +77,17 @@ RUN curl -fsSL -o /tmp/basalt.tar.gz \
     && echo "${BASALT_SHA256}  /tmp/basalt.tar.gz" | sha256sum -c - \
     && tar xzf /tmp/basalt.tar.gz -C /opt/basalt --strip-components=1 \
     && rm /tmp/basalt.tar.gz \
-    && test -x /opt/basalt/bin/basalt -a -f /opt/basalt/requirements.txt
+    && test -x /opt/basalt/bin/basalt -a -f /opt/basalt/pyproject.toml -a -f /opt/basalt/uv.lock
 
-# The tarball's own pinned requirements, so the tree is one verified
+# The tarball's own pinned environment, so the tree is one verified
 # artifact: a version bump moves both the engine and the pins together.
+# uv sync writes .venv in this tree (upstream's own install path, so
+# `basalt serve`'s default interpreter lands where the binary looks);
+# --locked fails on a stale lock; the import check verifies the venv.
 RUN python3 -m venv /opt/basalt/.venv \
-    && /opt/basalt/.venv/bin/pip install --no-cache-dir -r /opt/basalt/requirements.txt
+    && /opt/basalt/.venv/bin/pip install --no-cache-dir uv \
+    && cd /opt/basalt && .venv/bin/uv sync --locked --inexact \
+    && /opt/basalt/.venv/bin/python -c "import numpy, jinja2, yaml, tqdm, PIL, pypdf, psutil, regex"
 
 # The served port is server.port in the config (default 8080); nginx reaches
 # it on the nginx-basalt network.

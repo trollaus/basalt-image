@@ -4,8 +4,8 @@ name: Basalt image
 # consumers pull a digest-pinned reference and never build on the host
 # (e.g. an ansible container role). This is the gate: the build runs the Dockerfile's own checks -
 # the release tarball's `sha256sum -c` against BASALT_SHA256, the entry-point self-check
-# (bin/basalt present and executable, requirements.txt at the tree root), and the pip install
-# of the tarball's own pinned requirements - so a stale pin (a version moved, the
+# (bin/basalt present and executable, pyproject.toml and uv.lock at the tree root), and the
+# uv sync of the tarball's own pinned environment - so a stale pin (a version moved, the
 # companion pins stale) or a replaced release asset fails the PR before the image is
 # published, not the deploy. Triggered when the Dockerfile or this pipeline's own files
 # change (the workflow especially, since it enforces everything else), so it never runs
