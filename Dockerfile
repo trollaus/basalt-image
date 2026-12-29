@@ -39,7 +39,7 @@
 # basalt-vision sidecar beside itself, so it stays one flat tree at one
 # fixed path (the venv's own scripts name it absolutely).
 
-FROM nvidia/cuda:13.4.3-runtime-ubuntu24.04
+FROM nvidia/cuda:13.5.1-runtime-ubuntu24.04
 # The upstream release tag, also the image's tag.
 ARG BASALT_VERSION=v0.12.0
 # The SHA-256 of that release's basalt-${BASALT_VERSION}-linux-x64.tar.gz.
