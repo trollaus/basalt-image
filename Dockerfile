@@ -49,12 +49,12 @@
 
 FROM nvidia/cuda:13.4.3-runtime-ubuntu24.04
 # renovate: datasource=github-releases depName=jesdga95/basalt
-ARG BASALT_VERSION=0.10.0
+ARG BASALT_VERSION=0.12.0
 # The commit the release tag points at: the image is tagged sha-<BASALT_COMMIT short>.
-ARG BASALT_COMMIT=a4cfc94f798402d9895a55a68fdd3fafcc6ec429
+ARG BASALT_COMMIT=09a63c28966a905ba28752d74fd99a7ce970c961
 # The SHA-256 of the release's basalt-v${BASALT_VERSION}-linux-x64.tar.gz,
-# read from the release asset's digest on 2026-12-19.
-ARG BASALT_SHA256=9770620da927d1cb6e6d3e0a5235f04f3cd12d49457ae837060ded0833251392
+# read from the release asset's digest on 2026-12-29.
+ARG BASALT_SHA256=c8366c300cf896b3bf5221b9a15a52dae27735c1429af51ae7b4712e5f948244
 
 ENV HOME=/data \
     PYTHONUNBUFFERED=1 \
