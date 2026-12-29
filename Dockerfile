@@ -3,16 +3,8 @@
 #
 # The image is published by this repo's CI (.github/workflows/basalt-image.yml) and
 # pulled by the consuming side - e.g. an ansible container role - which pins
-# the reference in its host vars. The three ARGs below are the single source of truth for what is in the image;
-# a rebuild is what the pins describe.
-#
-# BASALT_VERSION (a jesdga95/basalt release tag) is tracked by renovate.json (datasource
-# github-releases: the release carries the prebuilt linux-x64 tarball). When a bump lands, the
-# postUpgradeTask (.github/renovate/basalt-pins.mjs) rewrites the two companion pins - the
-# commit the tag points to (BASALT_COMMIT, the image's tag) and the tarball's SHA-256
-# (BASALT_SHA256) - in the same PR; CI then builds and publishes the image. If the task did
-# not run, the PR build check catches the stale pins before merge (the tarball verifies
-# against the hard-coded SHA-256).
+# the reference. The two ARGs below are the single source of truth for what is in the image;
+# Renovate moves both (README, "Updating").
 #
 # The image is a repackaging of the upstream release artifact, not custom code: the engine
 # binary and the Python server are the release's prebuilt linux-x64 tarball, verified against
@@ -48,12 +40,9 @@
 # fixed path (the venv's own scripts name it absolutely).
 
 FROM nvidia/cuda:13.4.3-runtime-ubuntu24.04
-# renovate: datasource=github-releases depName=jesdga95/basalt
-ARG BASALT_VERSION=0.12.0
-# The commit the release tag points at: the image is tagged sha-<BASALT_COMMIT short>.
-ARG BASALT_COMMIT=09a63c28966a905ba28752d74fd99a7ce970c961
-# The SHA-256 of the release's basalt-v${BASALT_VERSION}-linux-x64.tar.gz,
-# read from the release asset's digest on 2026-12-29.
+# The upstream release tag, also the image's tag.
+ARG BASALT_VERSION=v0.12.0
+# The SHA-256 of that release's basalt-${BASALT_VERSION}-linux-x64.tar.gz.
 ARG BASALT_SHA256=c8366c300cf896b3bf5221b9a15a52dae27735c1429af51ae7b4712e5f948244
 
 ENV HOME=/data \
@@ -70,10 +59,10 @@ WORKDIR /opt/basalt
 
 # Pinned fetch: the release tag, verified against the hard-coded SHA-256, so
 # a moved tag or replaced release asset cannot change what is installed.
-# The archive's top folder (basalt-v${BASALT_VERSION}-linux-x64) is dropped,
+# The archive's top folder (basalt-${BASALT_VERSION}-linux-x64) is dropped,
 # and the tree's entry points are checked so a renamed asset fails the build.
 RUN curl -fsSL -o /tmp/basalt.tar.gz \
-        "https://github.com/jesdga95/basalt/releases/download/v${BASALT_VERSION}/basalt-v${BASALT_VERSION}-linux-x64.tar.gz" \
+        "https://github.com/jesdga95/basalt/releases/download/${BASALT_VERSION}/basalt-${BASALT_VERSION}-linux-x64.tar.gz" \
     && echo "${BASALT_SHA256}  /tmp/basalt.tar.gz" | sha256sum -c - \
     && tar xzf /tmp/basalt.tar.gz -C /opt/basalt --strip-components=1 \
     && rm /tmp/basalt.tar.gz \
